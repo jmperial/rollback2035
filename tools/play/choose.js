@@ -1,0 +1,7 @@
+// The scene where the hero is chosen, both faces: node choose.js <folder> [w h] [pr]
+const L = require('./lib.js'), fs = require('fs'); (async () => { const [dir, w, h, pr] = process.argv.slice(2), g = await L({ w: +(w || 448), h: +(h || 997) }); fs.mkdirSync(dir, { recursive: true });
+  await g.p.addInitScript(`try { localStorage.setItem('rollback2035-config-v1', JSON.stringify({ q: 2, speed: 0, sound: 0 })); } catch (e) {} window.ROLLBACK_TEST = async G => { document.getElementById('cover').classList.add('off'); const M = G.Main; M.maxDt = 0.34; M.testPr = 0.25; M.quality(); G.Story.begin(); };`);
+  await g.open(); const T1 = Date.now() + 45000, menu = () => g.ev(() => { const m = document.querySelector('.menu, .panel'); if (m) return m.textContent; const f = document.querySelector('#film:not([hidden]) p.on'); if (f) G.UI.press('a'); return ''; });
+  let m = ''; while (Date.now() < T1 && !/みじかい/.test(m)) { m = await menu(); await g.p.waitForTimeout(80); } console.log('menu', m.slice(0, 40));
+  await g.p.waitForTimeout(900); for (const i of [0, 1]) { if (i) await g.ev(() => G.UI.press("down")); await g.p.waitForTimeout(2600); await g.ev(v => { G.Main.testPr = v; G.Main.quality(); }, +(pr || 1.6)); await g.p.waitForTimeout(1500); await g.shot(`${dir}/choose${i}.png`); await g.ev(() => { G.Main.testPr = 0.25; G.Main.quality(); }); }
+  console.log(g.errs.filter(e => !/KHR_par/.test(e)).slice(0, 4).join('\n')); await g.close(); })();

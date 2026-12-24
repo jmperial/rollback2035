@@ -1,0 +1,1 @@
+{ "name": "rollback2035-three-bundle", "private": true, "description": "Bundles the parts of three.js the game uses into src/vendor/three.min.js", "dependencies": { "three": "0.187.0", "esbuild": "0.25.0" } }

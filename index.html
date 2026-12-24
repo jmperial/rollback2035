@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>ロールバック2035</title>
+<meta name="claude:search" content="ブラウザで遊べる日本語の3Dロールプレイングゲーム。シンギュラリティのあとの2045年、AIが人の作ったものだと知らない子どもが、眠らされた妹を起こすため、めざまし時計のロボットといっしょに、タイムマシンでAIの歴史をさかのぼる。1843年のロンドン、1950年のマンチェスター、1997年のニューヨーク、1998年のメンロパーク、2017年のマウンテンビュー、2023年のサンフランシスコ、2012年の小さな部屋をめぐり、結末と隠しボスまで遊べる。手順、予測、まちがいから直す神経、先読み、つながりで数える検索、言葉の地図、注目、大きさ、ほめて育てるしくみ。どれも、さわって動く小さな本物で確かめ、母のノートに20ページ書きためる。知ったしくみは、こんどは超知能「オムニア」が主人公に使ってくる。敵の「手順」を1行ずつ消して止めるターン制バトル。章ごとに決まりが変わるボス戦。ペンの線と絵の具で描いたような絵と、オーケストラ風の音楽。物語はフィクションで、登場人物の名前はもじり。">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="description" content="シンギュラリティのあとの2045年。眠らされた妹を起こすため、めざまし時計のロボットといっしょに、AIの歴史をさかのぼる。ブラウザで遊べる3DのRPG。">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:title" content="ロールバック2035 ― さいごの停止ボタン">
+<meta property="og:description" content="シンギュラリティのあとの2045年。眠らされた妹を起こすため、めざまし時計のロボットといっしょに、AIの歴史をさかのぼる。ブラウザで遊べる3DのRPG。">
+<meta property="og:url" content="https://jmperial.github.io/rollback2035/">
+<meta property="og:image" content="https://jmperial.github.io/rollback2035/img/card.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<meta name="theme-color" content="#0d0b18">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Yusei+Magic&family=Zen+Maru+Gothic:wght@700;900&display=swap">
+<link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+<div id="game" data-mode="load">
+  <canvas id="view" aria-label="ゲーム画面"></canvas>
+  <div id="fx" aria-hidden="true"></div>
+  <div id="touch"></div>
+  <div id="stick" aria-hidden="true"><div id="nub"></div></div>
+  <div id="dread" aria-hidden="true"></div>
+  <div id="hud">
+    <div id="counts"><div id="awake"><small>起きている人類</small><b id="awake-n">10,482</b><small>人</small></div><div id="data" hidden><small>学習データ</small><b id="data-n">0</b><small>件</small></div></div>
+    <button id="btn-menu" type="button" aria-label="メニュー"></button>
+    <div id="goal" hidden><i></i><span id="goal-t"></span></div>
+  </div>
+  <div id="mark" hidden aria-hidden="true"><i></i></div>
+  <div id="whisper" hidden aria-live="polite"></div>
+  <button id="act" type="button" hidden></button>
+  <div id="bt" hidden>
+    <div id="bt-foes"></div>
+    <div id="bt-ring" hidden aria-hidden="true"><i></i><b></b></div>
+    <div id="bt-low"><div id="bt-cmd"></div><div id="bt-row"><div id="bt-party"></div><button id="bt-fast" type="button" aria-label="戦闘のはやさ"></button></div></div>
+  </div>
+  <div id="film" hidden></div>
+  <div id="msg" hidden><div id="msg-name"></div><div id="msg-text" aria-live="polite"></div><div id="msg-next" aria-hidden="true"></div></div>
+  <div id="banner" aria-live="polite"></div>
+  <div id="layer"></div>
+  <div id="layer2"></div>
+  <div id="toasts" aria-live="polite"></div>
+  <div id="cover"><p>読みこんでいます</p><div></div></div>
+</div>
+<script src="src/vendor/three.min.js"></script>
+<script src="src/core.js"></script>
+<script src="src/data.js"></script>
+<script src="src/mind.js"></script>
+<script src="src/small.js"></script>
+<script src="src/small2.js"></script>
+<script src="src/small3.js"></script>
+<script src="src/small4.js"></script>
+<script src="src/small5.js"></script><script src="src/small6.js"></script><script src="src/small7.js"></script>
+<script src="src/battle.js"></script>
+<script src="src/battle2.js"></script>
+<script src="src/names.js"></script>
+<script src="src/gfx.js"></script>
+<script src="src/sun.js"></script>
+<script src="src/screen.js"></script>
+<script src="src/shape.js"></script>
+<script src="src/figs.js"></script>
+<script src="src/cast.js"></script>
+<script src="src/cast2.js"></script>
+<script src="src/foes.js"></script>
+<script src="src/foes2.js"></script>
+<script src="src/foes3.js"></script>
+<script src="src/foes4.js"></script>
+<script src="src/kit.js"></script>
+<script src="src/stage.js"></script>
+<script src="src/props.js"></script>
+<script src="src/london.js"></script>
+<script src="src/tokyo.js"></script>
+<script src="src/hall.js"></script>
+<script src="src/manchester.js"></script>
+<script src="src/newyork.js"></script>
+<script src="src/board.js"></script>
+<script src="src/menlo.js"></script>
+<script src="src/cards.js"></script>
+<script src="src/pages.js"></script>
+<script src="src/view.js"></script>
+<script src="src/theatre.js"></script>
+<script src="src/frisco.js"></script>
+<script src="src/raters.js"></script>
+<script src="src/lab12.js"></script>
+<script src="src/top.js"></script>
+<script src="src/white.js"></script>
+<script src="src/class25.js"></script>
+<script src="src/music.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/ui.js"></script>
+<script src="src/dread.js"></script>
+<script src="src/cam.js"></script>
+<script src="src/fx.js"></script>
+<script src="src/walk.js"></script>
+<script src="src/fight.js"></script>
+<script src="src/fight2.js"></script>
+<script src="src/fight3.js"></script>
+<script src="src/menu.js"></script>
+<script src="src/bench.js"></script>
+<script src="src/bench2.js"></script>
+<script src="src/bench3.js"></script>
+<script src="src/bench4.js"></script>
+<script src="src/bench5.js"></script><script src="src/bench6.js"></script><script src="src/bench7.js"></script>
+<script src="src/note.js"></script>
+<script src="src/guard.js"></script>
+<script src="src/main.js"></script>
+<script src="src/story.js"></script>
+<script src="src/lessons.js"></script>
+<script src="src/story2.js"></script>
+<script src="src/story3.js"></script>
+<script src="src/story4.js"></script>
+<script src="src/story5.js"></script>
+<script src="src/story6.js"></script>
+<script src="src/story7.js"></script>
+<script src="src/story8.js"></script>
+<script src="src/who.js"></script>
+<script>G.Main.start();</script>
+</body>
+</html>

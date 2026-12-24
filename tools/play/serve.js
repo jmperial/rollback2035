@@ -1,0 +1,4 @@
+// A plain file server for the tests: node serve.js [port]   (ROOT=<folder>: another version of the page)
+const http = require('http'), fs = require('fs'), path = require('path'), root = process.env.ROOT || path.join(__dirname, '..', '..'), T = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.mp3': 'audio/mpeg', '.png': 'image/png' };
+http.createServer((q, s) => { const p = path.join(root, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html')); if (!p.startsWith(root) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { s.writeHead(404); s.end(); return; } s.writeHead(200, { 'content-type': T[path.extname(p)] || 'application/octet-stream' }); fs.createReadStream(p).pipe(s); }).listen(+(process.argv[2] || 8135), '127.0.0.1');
+process.on('disconnect', () => process.exit(0));      // the test that started it is gone

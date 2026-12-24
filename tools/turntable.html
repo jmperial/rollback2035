@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#222}canvas{display:block}</style><canvas id="gl"></canvas>
+<script src="../src/vendor/three.min.js"></script><script src="../src/core.js"></script><script src="../src/gfx.js"></script><script src="../src/sun.js"></script><script src="../src/screen.js"></script><script src="../src/shape.js"></script><script src="../src/figs.js"></script><script src="../src/cast.js"></script><script src="../src/cast2.js"></script>
+<script>
+const T=THREE,R=G.Gfx; G.Figs.base=(new URLSearchParams(location.search)).get('m')||'../src/models/';
+window.setup=async(o)=>{ const W=innerWidth,H=innerHeight; if(!R.gl){R.boot(document.getElementById('gl'));} const sc=new T.Scene(); R.scene=sc; R.resize(W,H); R.setScene(sc);
+ await G.Figs.load(o.list.map(e=>e.id));
+ const bg=o.bg||'#d9cdb8'; sc.background=G.Gfx.C(bg);
+ R.applyLook({exp:1,fog:.0001,fogCol:bg,bloom:.12,vig:.12});
+ const L=R.lights(sc,Object.assign({sky:'#c8d0f0',ground:'#a07a68',hemi:1.35,key:'#fff0d8',keyK:3.0,keyDir:[.62,.85,.62],span:6},o.light)); window.L=L;
+ sc.userData.tone=[.72,.67,.76];
+ window.figs=o.list.map((e,i)=>{ if(e.wear)G.Figs.dress(e.id,"w"+i,e.wear); const f=G.Figs.make(Object.assign({},G.Cast[e.id]||{id:e.id},e.wear?{wear:"w"+i}:{})); f.root.position.set(e.x||0,e.y||0,e.z||0); f.root.rotation.y=e.ry||0; if(f.set)f.set(e.anim||'idle'); if(f.mood)f.mood(e.expr); f.speed=e.speed||0; if(e.look)f.look=e.look; sc.add(f.root); return f; });
+ for(let i=0;i<(o.steps||30);i++){G.tickClock(1/30);for(const f of figs)f.update(1/30);} o.list.forEach((e,i)=>{ if(e.q!==undefined){figs[i].q=e.q;figs[i].update(.0001,true);} if(e.expr)figs[i].show(e.expr); });
+ R.camera.position.set(...o.cam); R.camera.fov=o.fov||30; R.camera.lookAt(...o.look); R.camera.updateProjectionMatrix(); L.update({x:o.look[0],y:0,z:o.look[2]},1/30); R.render(1/30); return R.gl.info.render; };
+</script>
