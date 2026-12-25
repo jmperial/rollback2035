@@ -11,7 +11,7 @@
   // ---------------------------------------------------------------- drawings, as with a felt pen
   const I = '#1b1424', P = '#fffaf0', OR = '#ec5f1c', MU = '#f4b62f', TE = '#1c7f86', NI = '#0d0b18', CY = '#7eeeff', RD = '#dd2f2a', DM = '#6d5f6b';
   const svg = (w, h, b, cls) => `<svg class="${cls || 'fig'}" viewBox="0 0 ${w} ${h}" aria-hidden="true">${b}</svg>`;
-  const tx = (x, y, t, s, c, a) => `<text x="${x}" y="${y}" font-size="${s || 13}" fill="${c || I}" text-anchor="${a || 'middle'}">${esc(t)}</text>`;
+  const tx = (x, y, t, s, c, a) => `<text x="${x}" y="${y}" style="font-size:calc(${s || 13}px*var(--z))" fill="${c || I}" text-anchor="${a || 'middle'}">${esc(t)}</text>`;
   const box = (x, y, w, h, t, bg, c, s) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="${bg || P}" stroke="${I}" stroke-width="2.4"/>${t ? tx(x + w / 2, y + h / 2 + (s || 13) * 0.36, t, s, c) : ''}`;
   const go = (x0, y0, x1, y1, c, w) => { const a = Math.atan2(y1 - y0, x1 - x0), q = 7, p = d => `${(x1 + Math.cos(a + d) * q).toFixed(1)} ${(y1 + Math.sin(a + d) * q).toFixed(1)}`; return `<path d="M${x0} ${y0}L${x1} ${y1}M${p(2.6)}L${x1} ${y1}L${p(-2.6)}" fill="none" stroke="${c || I}" stroke-width="${w || 2.4}" stroke-linecap="round" stroke-linejoin="round"/>`; };
   const line = (d, c, w, o) => `<path d="${d}" fill="none" stroke="${c || I}" stroke-width="${w || 2.4}" stroke-linecap="round" stroke-linejoin="round" ${o || ''}/>`;

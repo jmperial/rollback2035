@@ -17,7 +17,7 @@
     }
   };
   N.status = function () {
-    const S = G.state, nm = names(S), box = id => { const t = G.statsOf(S, id); return `<div><h4><span>${esc(nm[id])}</span><span>Lv ${S.lv}</span></h4><p style="margin:0;font-size:14px">HP ${S.hp[id]} / ${t.hp}</p>${bar(S.hp[id], t.hp)}<p style="margin:3px 0 0;font-size:14px">MP ${S.mp[id]} / ${t.mp}</p>${bar(S.mp[id], t.mp, 'mpb')}<dl>${STAT.map(([k, n]) => `<dt>${n}</dt><dd>${t[k]}</dd>`).join('')}</dl></div>`; };
+    const S = G.state, nm = names(S), box = id => { const t = G.statsOf(S, id); return `<div><h4><span>${esc(nm[id])}</span><span>Lv ${S.lv}</span></h4><p style="margin:0;font-size:calc(14px*var(--z))">HP ${S.hp[id]} / ${t.hp}</p>${bar(S.hp[id], t.hp)}<p style="margin:3px 0 0;font-size:calc(14px*var(--z))">MP ${S.mp[id]} / ${t.mp}</p>${bar(S.mp[id], t.mp, 'mpb')}<dl>${STAT.map(([k, n]) => `<dt>${n}</dt><dd>${t[k]}</dd>`).join('')}</dl></div>`; };
     const al = S.allies.map(a => G.ALLIES[a]).filter(Boolean), st = G.stops(S);
     return UI.panel(`<h2>つよさ</h2><div class="stat">${box('hero')}${box('pico')}</div><p class="kv"><span>つぎのレベルまで <b>${Math.max(0, G.xpFor(S.lv + 1) - S.xp)}</b></span><span>こわさず止めた数 <b>${S.stops}</b></span><span>遊んだ時間 <b>${hm(S.play)}</b></span></p>${al.length ? `<h3>力を貸してくれる人</h3><div class="lines">${al.map(a => `<p><b>${esc(a.n)}</b><br>${esc(a.d)}</p>`).join('')}</div>` : ''}${st.length ? `<h3>止め方のプログラム（${st.length}/7行）</h3><div class="lines">${st.map((l, i) => `<p><b>${i + 1}</b>　${esc(l.t)}<br><small>${esc(l.by)}・${esc(l.at)}</small></p>`).join('')}</div>` : ''}`);
   };
