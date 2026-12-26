@@ -102,7 +102,7 @@
   // (large numbers in a small cell: the words HP and MP make room for them, and green and blue have to do)
   const tight = () => { const w = partyE.clientWidth / F.party.length; if (w) partyE.classList.toggle('slim', F.party.some(u => Math.min(3, ems(u.n)) * 13.5 + (String(u.max).length + String(u.mmax).length) * 9 + 53 > w)); };
   function build() {
-    foesE.replaceChildren(); foesE.classList.remove('mute', 'gone'); still = false; partyE.replaceChildren(); cmdE.replaceChildren();
+    foesE.replaceChildren(); foesE.classList.remove('mute', 'gone'); still = false; partyE.replaceChildren(); cmdE.replaceChildren(); told = null;
     for (const f of F.foes) { f.el = el('div', 'foe' + (B.teach ? ' all' : ''), `<h4 style="--n:${ems(f.n)}"><span>${esc(f.n)}</span><em></em><u></u></h4><div class="bar foeb"><i></i></div><ol class="prog"></ol>${f.B && f.B.card ? '<div class="xtra"></div>' : ''}`); f.xt = f.el.querySelector('.xtra'); f.pr = f.el.querySelector('.prog'); f.shown = null; f.el.style.setProperty('--m', Math.max(ems(f.n), ...f.d.prog.map(l => ems(l.n) + 1.4 + f.d.prog.length * 0.6))); foesE.appendChild(f.el); f.el.addEventListener('click', () => { if (f.el.matches('.aim, .lines, .all')) return; const on = !f.el.classList.contains('open'); roll(); f.el.classList.toggle('open', on); sfx(on ? 'page' : 'back'); }); }
     for (const u of F.party) { u.el = card(u); partyE.appendChild(u.el); }
     sync();
@@ -121,7 +121,8 @@
     if (F.wall > 0 && !wallDome && fx) { if (F.foes[0].fig.crowd) { const L = F.party.map(u => fx.dome(u.home[0], gy + 0.62, u.home[1], 0.92, '#ffb868', 0.34)); wallDome = { off() { for (const d of L) d.off(); } }; } else { const p = at(-1.75, 0.1); wallDome = fx.dome(p[0], gy + 0.7, p[1], 1.55, '#ffb868'); } } else if (F.wall <= 0 && wallDome) { wallDome.off(); wallDome = null; }
   }
   const ruled = () => F.foes.some(f => f.rules);                  // (the last one does not put anybody to sleep: a rule stops them)
-  const say = (a, b, c) => { cmdE.innerHTML = `<div class="hint"><b style="--n:${ems(a)}">${esc(a)}</b>${b ? `<span>${esc(b)}</span>` : ''}</div>${c ? `<div class="fix">${esc(c)}</div>` : ''}`; };
+  // (told: the forecast lying open over what is said, as long as the hero acts)
+  let told = null; const say = (a, b, c) => { const h = `<div class="hint"><b style="--n:${ems(a)}">${esc(a)}</b>${b ? `<span>${esc(b)}</span>` : ''}</div>${c ? `<div class="fix">${esc(c)}</div>` : ''}`; if (!told || told.parentNode !== cmdE) { cmdE.innerHTML = h; if (told) cmdE.prepend(told); return; } while (told.nextSibling) told.nextSibling.remove(); told.insertAdjacentHTML('afterend', h); };
 
   // ---------------------------------------------------------------- choosing: one of some things on the screen, by touch or by keys
   function pickEl(list, o) {
@@ -162,13 +163,16 @@
   }
 
   // what OMNIA says will be chosen (its own small model, mind.js): shown, or, once it has learned not to show it, lying face down
-  function forecast() {
-    const top = F.guess[0], shut = G.state.flags.blind; return el('div', 'pred' + (shut ? ' shut' : ''), shut ? '<b>オムニアの予測</b><span>もう、書いて あります</span>' : `<b>オムニアの予測</b><span>${esc(G.Mind.name(top.k))}<em>${Math.round(top.p * 100)}%</em></span><i style="--p:${top.p.toFixed(2)}"></i>`);
-  }
-  // held against what was chosen
-  async function reveal(u, c) {
-    const g = F.guess, shut = G.state.flags.blind, r = F.held(u, c); if (!r) return ''; const n = G.Mind.name(r.top); UI.data(G.Mind.of(G.state).n); if (G.FAST) return r; if (shut) { sfx('scan'); cmdE.replaceChildren(el('div', 'pred turn' + (r.hit ? ' hit' : ''), `<b>書いてあったのは</b><span>${esc(n)}<em>${Math.round(g[0].p * 100)}%</em></span>`)); await wait(760); } sfx(r.hit ? 'read' : 'missed'); if (!r.hit) sync();
-    return r;
+  // (the key that only one opponent brings along goes by the word on it)
+  const named = (k, all) => { const V = k === 'vow' && F.vows(); return V ? all ? V.B.word : V.B.word.split('を')[0] : G.Mind.name(k); };
+  const strip = (cls, h) => el('div', 'pred' + cls, '<b>オムニアの予測</b>' + h), wrote = q => `<span>${esc(named(q.k))}<em>${Math.round(q.p * 100)}%</em></span><i style="--p:${q.p.toFixed(2)}"></i>`;
+  const forecast = () => (G.state.flags.blind ? strip(' shut', '<span>選んだ あとで 見せます</span>') : strip('', wrote(F.guess[0])));
+  // Held against what was chosen, and told. What lay face down is turned over where it lies, says whether it was right, and stays open as long as the hero acts: nothing else has to wait for it (only the first three times there is a little longer to read it)
+  async function reveal(u, c, name, blow) {
+    const J = G.state, top = F.guess && F.guess[0], r = F.held(u, c), who = `${u.n}：${name || 'まもる'}`; if (!r) { if (name) say(who); return null; } const m = G.Mind.of(J), open = !!J.flags.blind && !G.FAST; let left = 0; UI.data(m.n);
+    if (open) { const first = (J.tip2 || 0) < 3, k = first ? G.speed || 1 : 1; if (first) J.tip2 = (J.tip2 || 0) + 1; left = (first ? 1200 : 460) * k; told = strip(' told turn' + (r.hit ? ' hit' : ''), wrote(top) + `<u>${r.hit ? '当たり' : 'はずれ'}</u>`); say(who, '　'); sfx('scan'); await wait(300 * k); told.classList.remove('turn'); }
+    if (!G.FAST) { sfx(r.hit ? 'read' : 'missed'); if (!r.hit) sync(); }
+    say(who, r.hit ? '読まれた……' + (blow ? `　威力 −${Math.round((1 - r.mul) * 100)}%` : '') : (open ? 'ウラを かいた！　' : 'オムニアの予測が はずれた！　') + (blow ? `威力 +${Math.round((r.mul - 1) * 100)}%、MP +2` : 'MP +2'), r.hit ? '' : `まちがいを、直しました。（${m.miss}回目）`); if (left) await wait(left); return r;
   }
 
   // ---------------------------------------------------------------- the ring: tap as it closes for a harder blow, or a lighter one taken
@@ -259,9 +263,9 @@
 
   // ---------------------------------------------------------------- the party's turn
   async function perform(u, c) {
-    if (c.id === 'vow') { for (const p of F.party) p.el.classList.remove('now'); await reveal(u, c); await G.Show.vow(u, c, api); return; }
-    for (const p of F.party) p.el.classList.remove('now'); const sk = G.SKILLS[c.id], it = G.ITEMS[c.id], foes = F.alive(1), to = c.to && !(c.to.side && c.to.out) ? c.to : foes[0], f = u.fig, name = c.id === 'attack' ? 'こうげき' : (sk || it || {}).n, r = (to && to.fig.crowd && c.place !== undefined && among(to) && (to.fig.focus = c.place), u.id === 'hero' ? await reveal(u, c) : null), blow = c.id === 'attack' || sk && (sk.kind === 'hit' || sk.kind === 'mag');
-    if (name || r) say(`${u.n}：${name || 'まもる'}`, r ? r.hit ? '読まれた' + (blow ? `……　威力 −${Math.round((1 - r.mul) * 100)}%` : '……') : 'オムニアの予測が はずれた！　' + (blow ? `威力 +${Math.round((r.mul - 1) * 100)}%、MP +2` : 'MP +2') : '', r && !r.hit ? `まちがいを、直しました。（${G.Mind.of(G.state).miss}回目）` : ''); if (r && blow) await wait(420); f.mood('angry'); if (sk && u.mp < sk.mp) { await play(F.act(u, c)); return; }
+    if (c.id === 'vow') { for (const p of F.party) p.el.classList.remove('now'); await reveal(u, c, named('vow', true)); await G.Show.vow(u, c, api); return; }
+    for (const p of F.party) p.el.classList.remove('now'); const sk = G.SKILLS[c.id], it = G.ITEMS[c.id], foes = F.alive(1), to = c.to && !(c.to.side && c.to.out) ? c.to : foes[0], f = u.fig, name = c.id === 'attack' ? 'こうげき' : (sk || it || {}).n, blow = c.id === 'attack' || !!sk && (sk.kind === 'hit' || sk.kind === 'mag'); if (to && to.fig.crowd && c.place !== undefined && among(to)) to.fig.focus = c.place;
+    let r = null; if (u.id === 'hero') r = await reveal(u, c, name, blow); else if (name) say(`${u.n}：${name}`); if (r && blow) await wait(420); f.mood('angry'); if (sk && u.mp < sk.mp) { await play(F.act(u, c)); return; }
     if (c.id === 'attack' || sk && sk.kind === 'hit') {
       const all = sk && sk.all, q = all ? { x: foes.reduce((a, g) => a + posOf(g).x, 0) / foes.length, z: foes.reduce((a, g) => a + posOf(g).z, 0) / foes.length } : posOf(to), p = posOf(u), d = H(q.x - p.x, q.z - p.z), gap = to.fig.fixed ? 2.9 : to.fig.big ? 1.75 : u.id === 'pico' ? 1.2 : 1.12, k = Math.max(0, d - gap) / d, row = to.fig.crowd && !all, tx = row ? q.x - fX * gap : p.x + (q.x - p.x) * k, tz = row ? q.z - fZ * gap : p.z + (q.z - p.z) * k; { const e = ab({ x: tx, z: tz }); aimCam([box(u, ...e), ...(all ? foes : [to]).map(g => box(g))], { a: row ? 0.76 - LOOK0().th : all || to.fig.big || to.fig.fixed ? -0.1 : aside(u, e, to) }); } sfx('run'); await dash(u, tx, tz, 300); if (row) face(u, to); if (u.id === 'hero') f.set('ready');
       if (sk) { const m = mid(u); fx.sparks(m[0], m[1], m[2], sk.skip ? '#fff28a' : HOT, 26, { v: 0.4, r: 1.0, g: 0, life: 0.7, s: 0.1, to: { x: m[0], y: m[1], z: m[2] }, pull: 6 }); sfx('charge'); }
@@ -312,7 +316,7 @@
     R.ab = 0; await tell('start', bossF || F.foes[0]); if (o.lost && !G.FAST) await lesson(o.lost);
     let n = 0; while (!F.over() && !F.fled) {
       n++; await tell('round', { n, f: bossF || F.foes[0] }); { const ev = F.round(); if (ev.length) await play(ev); sync(); } for (const f of F.foes) if (f.fig.crowd && among(f) && !f.out) await ask(f);
-      for (const u of F.party) { if (u.hp <= 0 || F.over() || F.fled) continue; if (u.sleep > 0) { await play(F.act(u, { id: 'guard' })); rest(u); sync(); continue; } if (u.guard) { u.guard = 0; rest(u); sync(); } await perform(u, await command(u)); await tell('after', u); }
+      for (const u of F.party) { if (u.hp <= 0 || F.over() || F.fled) continue; if (u.sleep > 0) { await play(F.act(u, { id: 'guard' })); rest(u); sync(); continue; } if (u.guard) { u.guard = 0; rest(u); sync(); } await perform(u, await command(u)); told = null; await tell('after', u); }
       if (F.over() || F.fled) break; for (const f of F.foes) { if (f.out || F.over()) continue; await machine(f); } F.endRound(); sync();
     }
     const res = F.fled ? 'fled' : F.over(); if (res === 'win') await tell('win', bossF || F.foes[0]);
