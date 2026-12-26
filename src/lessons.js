@@ -5,7 +5,7 @@
   const UI = G.UI, R = G.Gfx, C = G.Cam, W = G.Walk, P = G.Props, M = G.Main, Y = G.Story, N = G.Note, K = G.Small, Q = G.Bench, D = Y.D, E = G.EASE, PI = Math.PI, $ = UI.$, el = UI.el, S = () => G.state;
   const { scene, cut, creep, near, set2, sfx, play, wait, fl, set, learn } = Y.kit;
   // a question to the player; which place on the list is taken is noted (o.q)
-  const ask = (title, items) => { UI.hush(); return UI.choose(items.map(([value, label]) => ({ value, label })), { title, pos: 'center', cls: 'low', cancel: false, q: 1 }); };
+  const ask = UI.ask;
   const lit = (k, v) => { const s = S(); (s.lit = s.lit || {})[k] = v; }, told = k => (S().told ? S().told[k] : null), word = k => (told(k) ? G.TOLD[k][told(k)] : '');
   // a line in a voice that is not whose it seems: OMNIA's own sound gives it away
   const fake = (who, t) => [who, t, { s: 'textO' }];

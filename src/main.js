@@ -101,7 +101,7 @@
   M.resume = async function (S) { G.state = S; for (const k of ['hp', 'mp']) S[k] = Object.assign({ hero: 1, pico: 1 }, S[k]); G.Story.mend(S); M.live = true; await G.Story.resume(S); };
 
   // ---------------------------------------------------------------- buttons while walking
-  G.onButton = async k => { if (!W.on || M.busy || B.on) return; if ((k === 'a' || k === 'tap') && W.act) { const f = W.act.fn; sfx('ok'); f(); } else if (k === 'b') { W.on = false; UI.restInput(); const r = await G.Menu.open(); if (r === 'title') { if (M.toTitle) M.toTitle(); return; } W.on = true; } };
+  G.onButton = async k => { if (!W.on || M.busy || B.on) return; if ((k === 'a' || k === 'tap') && UI.soon()) return; if ((k === 'a' || k === 'tap') && W.act) { const f = W.act.fn; sfx('ok'); f(); } else if (k === 'b') { W.on = false; UI.restInput(); const r = await G.Menu.open(); if (r === 'title') { if (M.toTitle) M.toTitle(); return; } W.on = true; } };
 
   // ---------------------------------------------------------------- start
   M.boot = async function (data) {

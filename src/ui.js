@@ -23,9 +23,30 @@
   // ---------------------------------------------------------------- who has the buttons: a stack; the top one gets the keys
   const stack = []; const sync = () => $('game').classList.toggle('modal', stack.length > 0);
   UI.push = h => { stack.push(h); sync(); return h; }; UI.pop = h => { const i = stack.lastIndexOf(h); if (i >= 0) stack.splice(i, 1); sync(); }; UI.modal = () => stack.length > 0; UI.top = h => stack[stack.length - 1] === h;
+  // ---------------------------------------------------------------- taps that were meant for something else
+  // The finger that sends the talk on goes up again a moment later, over whatever stands there by then, and the browser calls that a click. So a click counts only where the finger also came down.
+  // And whoever taps on and on, in one rhythm and in one place (or two: there are two thumbs), has not yet seen that there is something to choose: UI.hold.
+  const now = () => performance.now(), KEY = 'button, a, .foe, .mem, .prog li, .pick', taps = []; let down = null, downAt = -1e9, beat = 1e9, before = 1e9, moved = 1e9, sent = -1e9, over = -1e9, said = -1e9;
+  const tapped = (x, y) => { const t = now(); before = beat; beat = t - downAt; moved = x === undefined ? 0 : Math.min(1e9, ...taps.filter(q => t - q[2] < 2000).map(q => Math.hypot(q[0] - x, q[1] - y))); taps.push([x || 0, y || 0, t]); if (taps.length > 4) taps.shift(); downAt = t; }, FAR = 56, pace = lim => (beat < 1500 && now() - downAt < 1500 ? Math.min(lim, beat * 1.35) : 0), onward = () => { sent = over = now(); };
+  window.addEventListener('pointerdown', e => { tapped(e.clientX, e.clientY); down = e.target.closest ? e.target.closest(KEY) : null; if (!stack.length && !(G.Walk && G.Walk.on) && !(G.Battle && G.Battle.on)) onward(); /* (whoever taps while there is nothing to tap on is still in a hurry) */ }, true);
+  window.addEventListener('click', e => { const b = e.target.closest ? e.target.closest(KEY) : null; if (!b || !e.detail || b === down || now() - downAt > 1500 || down && (b.contains(down) || down.contains(b) || !down.isConnected && down.textContent === b.textContent)) return; e.stopImmediatePropagation(); e.preventDefault(); }, true);
+  // What comes up in the middle of the tapping is pale at first and cannot be pressed for so many ms; every tap that comes too soon makes that last until the rhythm has been broken, but not for ever (o.lim). A finger that has gone to another place knows what it wants.
+  // o.any: also after a tap on something else than talk; o.always: also when nobody has been tapping; o.more: too soon counts then too. Gives back { on, key(k): was that key too soon?, end() }
+  const holds = new WeakMap(); UI.sent = onward;
+  UI.hold = function (root, ms, o) {
+    o = o || {}; const old = holds.get(root), t0 = now(), lim = t0 + (o.lim || 6000), more = o.more || t0 - sent < 900, h = { on: false, key: () => false, end() { } }; if (old) old.end(); if (G.FAST || !o.always && t0 - Math.max(sent, o.any ? downAt : -1e9) > 900) return h; let till = t0 + Math.max(ms, more ? pace(1500) : 0), timer = 0; h.on = true; root.classList.add('held');
+    const soon = on => { const t = now(); if (on && moved > FAR && t - t0 > 450) { h.end(); return; } if (!more) return; till = Math.min(lim, Math.max(till, t + Math.max(520, t - t0 < 1600 ? pace(1500) : 0))); root.classList.remove('nod'); void root.offsetWidth; root.classList.add('nod'); };
+    const any = e => soon(root.contains(e.target)), deaf = e => { e.stopPropagation(); e.preventDefault(); if (e.type === 'pointerdown') down = null; }, look = () => { const d = till - now(); if (d > 0) timer = setTimeout(look, d + 3); else h.end(); };
+    window.addEventListener('pointerdown', any, true); root.addEventListener('pointerdown', deaf, true); root.addEventListener('click', deaf, true);
+    h.end = () => { h.on = false; clearTimeout(timer); root.classList.remove('held', 'nod'); window.removeEventListener('pointerdown', any, true); root.removeEventListener('pointerdown', deaf, true); root.removeEventListener('click', deaf, true); if (holds.get(root) === h) holds.delete(root); };
+    h.key = k => { if (!h.on) return false; if (k === 'a' || k === 'b') { soon(false); return true; } if (now() - t0 > 300) h.end(); return false; }; holds.set(root, h); look(); return h;
+  };
+  // the talk is over: the same tap once more, in the same rhythm, does not begin it again
+  UI.soon = () => { if (G.FAST || moved > FAR || downAt - over > 1700 || downAt - sent > Math.max(420, before < 1500 ? Math.min(1200, before * 1.35) : 0)) return false; sent = downAt; return true; };
+
   const In = G.Input = { keys: new Set(), sx: 0, sy: 0, dx: 0, dy: 0, stick: null, drag: null };
   const MAP = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', w: 'up', s: 'down', a: 'left', d: 'right', W: 'up', S: 'down', A: 'left', D: 'right', Enter: 'a', ' ': 'a', e: 'a', E: 'a', Escape: 'b', x: 'b', X: 'b', Backspace: 'b', m: 'b', M: 'b', q: 'ql', Q: 'ql', r: 'qr', R: 'qr' };
-  UI.press = (k, rep) => { Au().unlock(); const t = stack[stack.length - 1]; if (t) { if (t.onKey) t.onKey(k, rep); return; } In.keys.add(k); if (!rep && G.onButton) G.onButton(k); };
+  UI.press = (k, rep) => { Au().unlock(); if (!rep && (k === 'a' || k === 'b')) tapped(); const t = stack[stack.length - 1]; if (t) { if (t.onKey) t.onKey(k, rep); return; } In.keys.add(k); if (!rep && G.onButton) G.onButton(k); };
   UI.bindInput = function () {
     const game = $('game'), pad = $('touch'), st = $('stick'), nub = $('nub');
     window.addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey) return; const k = MAP[e.key]; if (!k) return; e.preventDefault(); game.classList.remove('touch'); UI.press(k, e.repeat); });
@@ -44,6 +65,12 @@
   UI.dir = function () { const k = In.keys; let x = (k.has('right') ? 1 : 0) - (k.has('left') ? 1 : 0), y = (k.has('up') ? 1 : 0) - (k.has('down') ? 1 : 0); const l = Math.hypot(x, y); if (l) return [x / l, y / l]; return [In.sx, In.sy]; };
 
   // ---------------------------------------------------------------- talk. lines: 'text' | ['who', 'text', { s: the sound of the voice }] | function (something to do between two lines)
+  // the label with the name is as long as the name; the tail of the bubble makes room for it, and only where both do not fit do the letters become smaller
+  const label = () => { const n = $('msg-name'), b = $('msg'); if (G.FAST || b.hidden || n.hidden) return; n.style.setProperty('--s', 1); const W = b.clientWidth - 48, w = n.offsetWidth, pad = 33, k = Math.min(1, (W - 26 - pad) / (w - pad)); if (k < 1) n.style.setProperty('--s', k.toFixed(3)); b.style.setProperty('--tr', Math.max(26, Math.min(64, W - pad - (w - pad) * k)).toFixed(1) + 'px'); };
+  // under a question stays what was said last: what is it about? (and if that was the question itself, it is not written twice)
+  const bare = t => t.replace(/[\s\u200b\u2060]/g, ''), under = () => { const q = document.querySelector('.menu.over'); if (q) q.style.setProperty('--m', $('msg').offsetHeight + 'px'); }, refit = () => { label(); under(); };
+  const recall = (root, title) => { const b = $('msg'), t = bare($('msg-text').textContent); if (G.FAST || !t || now() - said > 6000) return false; b.hidden = false; b.classList.remove('wait'); b.classList.add('asked'); label(); root.classList.add('over'); if (title && t.endsWith(bare(title))) root.classList.add('same'); under(); return true; };
+  window.addEventListener('resize', refit); if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', refit);
   UI.say = async function (lines, o) {
     o = o || {}; if (!Array.isArray(lines)) lines = [lines]; else if (lines.length === 2 && typeof lines[0] === 'string' && (G.PEOPLE[lines[0]] || lines[0] === '＠')) lines = [lines];
     const box = $('msg'), nm = $('msg-name'), tx = $('msg-text'), tap = el('div', 'tapper'); $('layer').appendChild(tap); let go = null; const h = UI.push({ onKey: (k, rep) => { if ((k === 'a' || k === 'b') && !rep && go) go(); } }), hit = e => { e.preventDefault(); if (go) go(); }; tap.addEventListener('pointerdown', hit); box.addEventListener('pointerdown', hit);
@@ -51,13 +78,13 @@
       for (const ln of lines) {
         if (typeof ln === 'function') { box.classList.remove('wait'); await ln(); continue; } if (!ln) continue;
         const own = Array.isArray(ln) && ln[2] && ln[2].s, who = Array.isArray(ln) ? ln[0] : (o.speaker || ''), body = lay(G.tx(Array.isArray(ln) ? ln[1] : ln)), name = who === '＠' ? G.state.name : G.PEOPLE[who] || who;
-        nm.textContent = G.tx(name); nm.hidden = !name; box.dataset.who = who === '＠' ? 'hero' : who; const seen = document.createTextNode(''), rest = el('span', 'tc', esc(body)); tx.replaceChildren(seen, rest); box.classList.remove('wait'); box.hidden = false; if (G.onSpeak) G.onSpeak(who === '＠' ? 'hero' : who, true);
+        nm.textContent = G.tx(name); nm.hidden = !name; box.dataset.who = who === '＠' ? 'hero' : who; const seen = document.createTextNode(''), rest = el('span', 'tc', esc(body)); tx.replaceChildren(seen, rest); box.classList.remove('wait'); box.hidden = false; label(); if (G.onSpeak) G.onSpeak(who === '＠' ? 'hero' : who, true);
         let skip = !!G.FAST; go = () => { skip = true; }; const ms = (G.cfg && G.cfg.textMs) || 24, chars = [...body];
         // (by the clock, so that a slow device does not speak slowly)
         let at = 0, i = 0, snd = 0; const due = chars.map(c => { const d = at; at += c === '\u200b' || c === '\u2060' ? 0 : /[。？！]/.test(c) ? ms * 5 : /[、…—]/.test(c) ? ms * 3 : ms; return d; }), t0 = performance.now();
         while (i < chars.length && !skip) { const t = performance.now(); let j = i; while (j < chars.length && due[j] <= t - t0) j++; if (j > i) { i = j; seen.data = chars.slice(0, i).join(''); rest.textContent = chars.slice(i).join(''); if (t - snd > ms * 1.9 && /[^\s　。、…—]/.test(chars[i - 1])) { snd = t; Au().sfx(own || (who === 'omnia' ? 'textO' : who === 'pico' ? 'textP' : 'text')); } } await new Promise(r => setTimeout(r, ms)); }
         tx.textContent = body; if (G.onSpeak) G.onSpeak(who === '＠' ? 'hero' : who, false); box.classList.add('wait'); if (G.LOG) G.LOG.push([name, body.replace(/[\u200b\u2060]/g, '')]);
-        if (!G.FAST) { await new Promise(r => { go = r; }); Au().sfx('next'); } go = null;
+        if (!G.FAST) { const full = skip ? 0 : now() + 170; /* (a tap that was to finish the line does not also leave it, if the line has just finished by itself) */ await new Promise(r => { go = () => { if (now() >= full) r(); }; }); onward(); said = sent; Au().sfx('next'); } go = null;
       }
     } finally { tap.remove(); box.removeEventListener('pointerdown', hit); UI.pop(h); box.classList.remove('wait'); if (!o.keep) box.hidden = true; }
   };
@@ -66,13 +93,16 @@
   // where a line may end: before a pause that opens a phrase, never between a quotation and what hangs on it
   const lay = t => t.replace(/([。！？])(……)/g, '$1\u200b$2\u2060').replace(/^(……)/, '$1\u2060').replace(/([」』])(?=[ぁ-ん])/g, '$1\u2060'); UI.lay = lay;
   UI.film = async function (lines, o) {
-    o = o || {}; const f = $('film'), h = UI.push({ onKey: (k, r) => { if (!r && go) go(); } }); let go = null; const hit = e => { e.preventDefault(); if (go) go(); }; f.hidden = false; f.className = o.cls || ''; f.addEventListener('pointerdown', hit);
+    o = o || {}; const f = $('film'), h = UI.push({ onKey: (k, r) => { if (!r && go) go(); } }); let go = null; const hit = e => { e.preventDefault(); onward(); if (go) go(); }; f.hidden = false; f.className = o.cls || ''; f.addEventListener('pointerdown', hit);
     for (const ln of lines) { if (typeof ln === 'function') { await ln(); continue; } const p = el('p', '', G.tx(ln).split('\n').map(esc).join('<br>')); f.replaceChildren(p); if (G.LOG) G.LOG.push(['', G.tx(ln)]); void p.offsetWidth; p.classList.add('on'); if (G.FAST) continue; await Promise.race([new Promise(r => { go = r; }), new Promise(r => setTimeout(r, o.hold || 1500 + ln.length * 95))]); p.classList.remove('on'); await UI.wait(420); }
     f.removeEventListener('pointerdown', hit); f.hidden = true; f.replaceChildren(); UI.pop(h);
   };
 
   // ---------------------------------------------------------------- choices. items: { label, sub, desc, value, off, icon } ; o: { title, right, pos: 'side' | 'center' | 'sheet', cancel, cols, index, note, onFocus, ask }
   // By touch, the first tap on a row with a description shows it and the second decides (o.ask), so nothing is bought or used by accident.
+  // A question of the story (o.q) comes with the last thing that was said, and waits until it can have been read.
+  // (o.look: the answer is to be seen in the picture, which must not be covered; so without the words, and low down)
+  UI.ask = (title, items, o) => { UI.hush(); return UI.choose(items.map(([value, label]) => ({ value, label })), Object.assign({ title, pos: 'center', cls: 'low', cancel: false, q: 1 }, o)); };
   UI.choose = function (items, o) {
     o = o || {}; return new Promise(res => {
       const root = el('div', 'menu ' + (o.pos || 'side') + (o.cls ? ' ' + o.cls : '')), back = o.cancel !== false; root.setAttribute('role', 'menu');
@@ -80,15 +110,15 @@
       const list = el('div', 'ml' + (o.cols === 2 ? ' c2' : '')); root.appendChild(list); const hasD = items.some(i => i.desc) || o.note || !items.length, dd = hasD ? el('div', 'md') : null; if (dd) root.appendChild(dd); let ix = Math.max(0, Math.min(items.length - 1, o.index || 0)), touch = false;
       const bs = items.map((it, i) => { const b = el('button', 'mi', (it.icon ? UI.icon(it.icon) : '') + `<span>${esc(G.tx(it.label))}</span>` + (it.sub !== undefined ? `<i>${esc(it.sub)}</i>` : '')); b.type = 'button'; b.setAttribute('role', 'menuitem'); if (it.off) b.setAttribute('aria-disabled', 'true'); b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') focus(i); }); b.addEventListener('pointerdown', e => { touch = e.pointerType !== 'mouse'; }); b.addEventListener('click', () => { if (!UI.top(h)) return; if (touch && o.ask && it.desc && ix !== i) { focus(i); Au().sfx('move'); return; } focus(i); pick(); }); list.appendChild(b); return b; });
       function focus(i) { ix = i; bs.forEach((b, j) => b.classList.toggle('on', j === i)); const it = items[i]; if (dd) dd.innerHTML = it && it.desc ? it.desc + (o.ask ? '<em>もう一度タップで決定</em>' : '') : (o.note || (items.length ? '' : esc(o.empty || 'なにもない。'))); if (bs[i]) bs[i].scrollIntoView({ block: 'nearest' }); if (o.onFocus && it) o.onFocus(it, i); }
-      function done(v) { UI.pop(h); root.remove(); res(v); } function pick() { const it = items[ix]; if (!it) return; if (it.off) { Au().sfx('ng'); return; } Au().sfx('ok'); if (o.q && G.state) { G.Mind.pick(G.state, ix, items.length); G.Mind.pace(G.state, performance.now() - t0); } done(it.value === undefined ? ix : it.value); }
-      const n = items.length, c = o.cols === 2 ? 2 : 1, h = UI.push({ onKey: k => { if (!n) { if (k === 'a' || k === 'b') done(null); return; } const m = { up: -c, down: c, left: c === 2 ? -1 : 0, right: c === 2 ? 1 : 0 }[k]; if (m) { focus((ix + m + n) % n); Au().sfx('move'); } else if (k === 'a') pick(); else if (k === 'b' && back) { Au().sfx('back'); done(null); } } });
-      $(o.over ? 'layer2' : 'layer').appendChild(root);
+      function done(v) { hold.end(); UI.pop(h); root.remove(); if (talk) { $('msg').hidden = true; $('msg').classList.remove('asked'); } if (yr) yr.classList.remove('under'); res(v); } function pick() { const it = items[ix]; if (!it) return; if (it.off) { Au().sfx('ng'); return; } Au().sfx('ok'); if (o.q && G.state) { G.Mind.pick(G.state, ix, items.length); G.Mind.pace(G.state, performance.now() - t0); } done(it.value === undefined ? ix : it.value); }
+      const n = items.length, c = o.cols === 2 ? 2 : 1, h = UI.push({ onKey: (k, rep) => { if (rep && (k === 'a' || k === 'b') || hold.key(k)) return; if (!n) { if (k === 'a' || k === 'b') done(null); return; } const m = { up: -c, down: c, left: c === 2 ? -1 : 0, right: c === 2 ? 1 : 0 }[k]; if (m) { focus((ix + m + n) % n); Au().sfx('move'); } else if (k === 'a') pick(); else if (k === 'b' && back) { Au().sfx('back'); done(null); } } });
+      root.dataset.n = n; if (o.q) root.classList.add('ask'); $(o.over ? 'layer2' : 'layer').appendChild(root); const talk = !!o.q && !o.look && recall(root, G.tx(o.title || '')), yr = o.q && $('year'), hold = UI.hold(root, o.q ? 850 : 520, { always: o.q, more: 1, lim: o.q ? 6000 : 2400 }); if (yr) yr.classList.toggle('under', yr.getBoundingClientRect().bottom > root.getBoundingClientRect().top + 4);
       if (dd && n && !G.FAST) { let mh = 0; for (const it of items) if (it.desc) { dd.innerHTML = it.desc + (o.ask ? '<em>もう一度タップで決定</em>' : ''); mh = Math.max(mh, dd.offsetHeight); } if (mh) dd.style.minHeight = mh + 'px'; }
       const t0 = performance.now(); focus(ix); if (G.FAST && G.autoPick) { const v = G.autoPick(items, o); if (v !== undefined) setTimeout(() => { const i = items.findIndex((it, j) => (it.value === undefined ? j : it.value) === v); if (i >= 0 && !items[i].off) { ix = i; pick(); } else done(null); }, 0); }
     });
   };
   UI.confirm = async (t, y, n) => (await UI.choose([{ label: y || 'はい', value: true }, { label: n || 'いいえ', value: false }], { title: t, pos: 'center', cancel: false })) === true;
-  UI.panel = function (html, o) { o = o || {}; return new Promise(res => { const root = el('div', 'panel ' + (o.cls || ''), `<div class="in">${html}</div>`), b = el('button', 'btn', esc(o.close || 'とじる')); b.type = 'button'; root.appendChild(b); const done = () => { UI.pop(h); root.remove(); res(); }, h = UI.push({ onKey: k => { if (k === 'a' || k === 'b') { Au().sfx('back'); done(); } else if (k === 'down') root.scrollTop += 60; else if (k === 'up') root.scrollTop -= 60; } }); b.addEventListener('click', () => { Au().sfx('back'); done(); }); $('layer').appendChild(root); if (window.ResizeObserver) new ResizeObserver(() => root.classList.toggle('fit', root.scrollHeight <= root.clientHeight + 4)).observe(root); if (G.FAST) setTimeout(done, 0); }); };
+  UI.panel = function (html, o) { o = o || {}; return new Promise(res => { const root = el('div', 'panel ' + (o.cls || ''), `<div class="in">${html}</div>`), b = el('button', 'btn', esc(o.close || 'とじる')); b.type = 'button'; root.appendChild(b); const done = () => { hold.end(); if (flow) onward(); UI.pop(h); root.remove(); res(); }, h = UI.push({ onKey: (k, rep) => { if (rep && (k === 'a' || k === 'b') || hold.key(k)) return; if (k === 'a' || k === 'b') { Au().sfx('back'); done(); } else if (k === 'down') root.scrollTop += 60; else if (k === 'up') root.scrollTop -= 60; } }); b.addEventListener('click', () => { Au().sfx('back'); done(); }); $('layer').appendChild(root); const hold = UI.hold(root, 700, { lim: 2400 }), flow = hold.on; if (window.ResizeObserver) new ResizeObserver(() => root.classList.toggle('fit', root.scrollHeight <= root.clientHeight + 4)).observe(root); if (G.FAST) setTimeout(done, 0); }); };
 
   // ---------------------------------------------------------------- a name of up to six letters, from a table of kana
   UI.nameEntry = initial => new Promise(res => {
@@ -106,9 +136,13 @@
   UI.saveCfg = () => { G.cfg.textMs = UI.SPEEDS[G.cfg.speed][1]; try { localStorage.setItem(CK, JSON.stringify(G.cfg)); } catch (e) { /* ignore */ } };
 
   // ---------------------------------------------------------------- at the edges: news, places, the count of those awake
-  // (in a fight a message stands right over the commands, or over the two of us while there is nothing to choose)
-  const overFight = () => { const q = $('bt'); let v = ''; if (q && !q.hidden) { const y = ['bt-cmd', 'bt-party'].map(i => $(i)).filter(e => e && !e.hidden && e.children.length).map(e => e.getBoundingClientRect()).filter(r => r.height > 8).map(r => r.top); if (y.length) v = Math.round($('game').getBoundingClientRect().bottom - Math.min(...y) + 10) + 'px'; } if ($('toasts').style.bottom !== v) $('toasts').style.bottom = v; };
-  UI.toast = (t, cls) => { const e = el('div', 'toast ' + (cls || ''), esc(G.tx(t))); overFight(); $('toasts').appendChild(e); const by = setInterval(overFight, 100); setTimeout(() => e.classList.add('off'), 2700); setTimeout(() => { e.remove(); clearInterval(by); }, 3200); while ($('toasts').children.length > 4) $('toasts').firstChild.remove(); };
+  // News keep out of the way. In a fight they stand right over the commands, or over the two of us while there is nothing to choose; at a question of the story over the question, and where there is no room for that, they wait until it has been answered.
+  const aside = () => {
+    const T = $('toasts'), g = $('game').getBoundingClientRect(), q = $('bt'), m = document.querySelector('.menu.low'); let y = [];
+    if (m) y = [m.getBoundingClientRect().top]; else if (q && !q.hidden) y = ['bt-cmd', 'bt-party'].map(i => $(i)).filter(e => e && !e.hidden && e.children.length).map(e => e.getBoundingClientRect()).filter(r => r.height > 8).map(r => r.top);
+    const top = Math.min(...y), v = y.length ? Math.round(g.bottom - top + 10) + 'px' : ''; if (T.style.bottom !== v) T.style.bottom = v; T.classList.toggle('later', !!m && T.offsetHeight > top - g.top - 14); return T;
+  };
+  UI.toast = (t, cls) => { const e = el('div', 'toast ' + (cls || ''), esc(G.tx(t))), T = $('toasts'); T.appendChild(e); aside(); let at = now(), ms = 0; const by = setInterval(() => { const n = now(); if (!aside().classList.contains('later')) ms += Math.min(400, n - at); at = n; if (ms > 2700) e.classList.add('off'); if (ms > 3200 || !e.isConnected) { e.remove(); clearInterval(by); } }, 100); while (T.children.length > 4) T.firstChild.remove(); };
   let bt = 0; UI.banner = (a, b, ms, cls) => { const e = $('banner'); e.className = cls || ''; e.innerHTML = (b ? `<i>${esc(b)}</i>` : '') + `<b>${esc(a)}</b>`; void e.offsetWidth; e.classList.add('on'); clearTimeout(bt); bt = setTimeout(() => e.classList.remove('on'), ms || 2400); };
   let shown = null; UI.count = function (n, jump) { const e = $('awake-n'); if (shown === null || jump || G.FAST) shown = n; else if (shown !== n) { const d = n - shown; shown += Math.abs(d) <= 1 ? d : Math.sign(d) * Math.max(1, Math.round(Math.abs(d) * 0.035)); } const t = UI.num(shown); if (e.textContent !== t) { e.textContent = t; if (!jump) { const p = e.parentNode; p.classList.remove('tick'); void p.offsetWidth; p.classList.add('tick'); } } return shown; };
   let had = -1; UI.data = n => { if (n === had) return; const e = $('data'), up = had >= 0 && n > had; had = n; e.hidden = !n; $('data-n').textContent = UI.num(n); if (up) { e.classList.remove('tick'); void e.offsetWidth; e.classList.add('tick'); } };
