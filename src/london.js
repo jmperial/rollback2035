@@ -126,7 +126,7 @@
     const rr = Math.random; Air.make(st, 70, { fog: 0.02, inn: 9, out: 3, birth(q, i) { const a = i / 70 * 6.283 * 7 + rr() * 0.3; q.x = 0; q.y = 1.95; q.z = -20.5; q.vx = Math.cos(a) * 1.15; q.vz = Math.sin(a) * 1.15; q.vy = 1.0; q.life = 0.95; q.size = 0.07; q.r = 0.7; q.g = 0.86; q.b = 1; q.a = 0.6; q.x += Math.cos(a) * 0.9; q.z += Math.sin(a) * 0.9; }, move(q, dt) { q.vy -= 5.2 * dt; } });
 
     // ---- who is where
-    st.spawn = { start: [-15.5, 20.8, E], door: [0, -33, 0], street: [0, 20, Math.PI] };
+    st.spawn = { start: [-11.4, 20.6, E], land: [-15.5, 20.8, E], door: [0, -33, 0], street: [0, 20, Math.PI] };
     st.bounds = [-21, -36, 23, 38.2];
     return st;
   };

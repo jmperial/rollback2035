@@ -31,6 +31,6 @@ async function page(G, o) {
     const v = [id, W.on, B.on, B.F && B.F.turn, UI.modal() && 1, G.state && Object.keys(G.state.flags).length, W.x && W.x.toFixed(1), text()].join(); if (v !== sig) { sig = v; quiet = now(); } else if (now() - quiet > 240000) { stuck++; log('× NOTHING CHANGES for 4 min ' + JSON.stringify(window.STATE())); quiet = now(); if (stuck > 2) return '× STUCK'; }
   }
   // and now calmly: does one come back to walking about?
-  if (held) { winKey(held, true); held = null; } const T2 = now() + 25 * 60000; while (now() < T2 && !(W.on && !UI.modal() && !B.on)) { const F = B.on && B.F; if (F) for (const f of F.foes) if (!f.out && f.hp > 6) f.hp = 6; UI.press(rnd() < 0.9 ? 'a' : rnd() < 0.5 ? 'b' : 'down'); await wait(260); }
+  if (held) { winKey(held, true); held = null; } const T2 = now() + 25 * 60000; while (now() < T2 && !(W.on && !UI.modal() && !B.on)) { const F = B.on && B.F; if (F) for (const f of F.foes) if (!f.out && f.hp > 6) f.hp = 6; const v = F && document.querySelector('.cmds .base .say:not([aria-disabled])'); /* (one of them is not beaten by blows: there is a word of its own for that) */ if (v && v.offsetParent && !v.closest('.deep') && rnd() < 0.5) { const b = v.getBoundingClientRect(); tap(b.left + b.width / 2, b.top + b.height / 2); } else UI.press(rnd() < 0.9 ? 'a' : rnd() < 0.5 ? 'b' : 'down'); await wait(260); }
   return (W.on ? '○ ' : '× NOT BACK ') + taps + ' taps, ' + fights + ' fights, ' + Math.round(now() / 60000) + ' min';
 }

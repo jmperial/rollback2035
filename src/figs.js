@@ -7,15 +7,18 @@
   G.MODEL = G.MODEL || {}; G.Cast = G.Cast || {};
 
   // ---------------------------------------------------------------- loading: one script for each sculpted figure, fetched when a place needs it
-  const wait = {};
-  F.load = ids => Promise.all([].concat(ids).map(id => { const m = (G.Cast[id] && G.Cast[id].model) || id; if (G.MODEL[m]) return F.ready(m); return wait[m] || (wait[m] = new Promise((ok, no) => { const s = document.createElement('script'); s.src = (F.base || 'src/models/') + m + '.js'; s.onload = () => { delete wait[m]; G.MODEL[m] ? F.ready(m).then(ok, no) : no(new Error('model ' + m)); }; s.onerror = () => { delete wait[m]; no(new Error('model ' + m)); }; document.head.appendChild(s); })); }));
+  const wait = {}, model = id => (G.Cast[id] && G.Cast[id].model) || id;
+  const get = m => (G.MODEL[m] ? Promise.resolve() : wait[m] || (wait[m] = new Promise((ok, no) => { const s = document.createElement('script'); s.src = (F.base || 'src/models/') + m + '.js'; s.onload = () => { delete wait[m]; G.MODEL[m] ? ok() : no(new Error('model ' + m)); }; s.onerror = () => { delete wait[m]; no(new Error('model ' + m)); }; document.head.appendChild(s); })));
+  F.load = ids => Promise.all([].concat(ids).map(id => get(model(id)).then(() => F.ready(model(id)))));
+  // those who will be needed later are only brought here, one after another; they are unpacked behind the curtain, when the place is made (somebody is playing now, and the picture must not stumble). A newer list takes the place of an older one
+  let turn = 0; F.bring = async ids => { const me = ++turn; try { for (const m of new Set(ids.map(model))) if (!G.MODEL[m]) { await get(m); await new Promise(r => setTimeout(r, 150)); if (me !== turn) return; } } catch (e) { /* the line is down: they are asked for again when they are needed */ } };
   // the pictures and meshes of figures that are not here leave the graphics card (they go back when they are needed)
   F.rest = keep => { for (const m in G.MODEL) { const d = G.MODEL[m]; if (!d.tex || keep.includes(m)) continue; for (const t of d.tex) if (t) t.dispose(); for (const w in d.wear) d.wear[w].dispose(); } };
   const pic = (src, o) => new Promise((ok, no) => { const i = new Image(); i.onload = () => { const t = new T.Texture(i); Object.assign(t, o); t.needsUpdate = true; ok(t); }; i.onerror = () => no(new Error('picture')); i.src = src; });
   // the pictures and the mesh are unpacked once and shared by every copy of the figure
   F.ready = function (m) {
     const d = G.MODEL[m]; if (d.done) return d.done;
-    return (d.done = (async () => {
+    const all = d.done = (async () => {
       const s = atob(d.geo), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); const n = d.n, B = b.buffer; let o = 0; const take = (C, k) => { const a = new C(B.slice(o, o + n * k * C.BYTES_PER_ELEMENT)); o += n * k * C.BYTES_PER_ELEMENT; return a; };
       const p = take(Uint16Array, 3), uv = take(Uint16Array, 2), fu = take(Int16Array, 2), nr = take(Int8Array, 3), si = take(Uint8Array, 4), sw = take(Uint8Array, 4), su = take(Uint8Array, 2), ix = new Uint16Array(B.slice(o));
       // the points are put in order: all that hang on the first bone, all on the second, …; last those that hang on several. Most of a body is then one turn for a long run of points
@@ -24,7 +27,7 @@
       const m0 = runs.length ? runs[runs.length - 1][2] : 0, MI = new Uint8Array((n - m0) * 4), MW = new Float32Array((n - m0) * 4); for (let i = m0; i < n; i++) for (let q = 0; q < 4; q++) { MI[(i - m0) * 4 + q] = si[ord[i] * 4 + q]; MW[(i - m0) * 4 + q] = sw[ord[i] * 4 + q] / 255; }
       d.skin = { n, P, N, runs, m0, MI, MW }; d.live = 0; d.fix = { rest: new T.BufferAttribute(P, 3), uv: new T.BufferAttribute(UV, 2, true), fuv: new T.BufferAttribute(FU, 2), surf: new T.BufferAttribute(SU, 4, true) }; d.index = new T.BufferAttribute(ix, 1);
       const [a, c, f] = await Promise.all([pic(d.map, { colorSpace: T.SRGBColorSpace, anisotropy: 4 }), pic(d.ink, { anisotropy: 4 }), d.face ? pic(d.face, { anisotropy: 2 }) : null]); d.tex = [a, c, f]; delete d.geo; delete d.map; delete d.ink; delete d.face; return d;
-    })());
+    })(); all.catch(() => { d.done = null; }); return all;      // (what went wrong once is tried again)
   };
 
   // The same person in other clothes, for those who only pass by: every colour of the painting that lies between two hues is turned round to another one (rules: [from, to, turn, how strong, how bright], hues in degrees). Skin and hair lie elsewhere and stay as they are

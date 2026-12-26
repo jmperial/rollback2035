@@ -78,7 +78,7 @@
   R.render = function () {
     if (R.lost || !R.gl || (!R.plain && !R.to)) return; const gl = R.gl, sc = R.scene, cam = R.camera, t = R.to, f = FINAL.uniforms; U.uTime.value = G.time;
     const list = R.gather(sc, cam); gl.info.reset();
-    if (R.plain) { gl.setRenderTarget(null); gl.render(sc, cam); const v = R.veil; if (v && v.now !== R.fade.k) { v.now = R.fade.k; const s = v.children[1].style, c = R.fade.c; s.background = `rgb(${c.map(x => Math.round(Math.min(1, x) * 255)).join()})`; s.opacity = R.fade.k; } return; }
+    if (R.plain) { gl.setRenderTarget(null); gl.render(sc, cam); const v = R.veil; if (v && (v.now !== R.fade.k || v.col !== R.fade.c)) { v.now = R.fade.k; v.col = R.fade.c; const s = v.children[1].style, c = R.fade.c; s.background = `rgb(${c.map(x => Math.round(Math.min(1, x) * 255)).join()})`; s.opacity = R.fade.k; } return; }
     const lw = Math.max(1, R.pr * 0.62), pen = t.far ? (R.look.pen === undefined ? 1 : R.look.pen) : 0; f.uPen.value.set(pen, lw * 2 * Math.tan(cam.fov * Math.PI / 360) / (R.h * R.pr), R.look.penFar || 0.022, lw); f.uFade.value = R.fade.k; f.uFadeC.value.set(...R.fade.c); f.uAb.value = R.ab;
     if (pen > 0) { const { list: L, deep, real } = list, n = L.length; for (let i = 0; i < n; i++) L[i].material = deep[i]; ghost.children = sc.children; cam.layers.mask = 2; gl.setClearColor(0, 0); gl.setRenderTarget(t.far); gl.render(ghost, cam); cam.layers.mask = 1; for (let i = 0; i < n; i++) L[i].material = real[i]; }
     gl.setRenderTarget(t.main); gl.render(sc, cam);

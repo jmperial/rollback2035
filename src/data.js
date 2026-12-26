@@ -60,9 +60,9 @@
     beam: { n: 'ビーム', who: 'pico', lv: 1, mp: 3, kind: 'mag', p: 1.35, s: '守りに強い光', d: '守りに強い光の攻撃（1体）' },
     wall: { n: 'バリア', who: 'pico', lv: 3, mp: 6, kind: 'wall', s: 'ダメージを減らす', d: '3ターンのあいだ、受けるダメージを減らす（ふたり）' },
     mendall: { n: 'まとめてなおす', who: 'pico', lv: 5, mp: 9, kind: 'heal', p: 1.2, base: 18, all: 1, s: 'ふたりのHP回復', d: 'HPを回復（ふたり）' },
-    tag: { n: 'タグづけ', who: 'pico', lv: 30, mp: 8, kind: 'tag', s: '弱点の しるし', d: '3ターンのあいだ、その敵への 威力が 1.35倍（1体）' },
-    dim: { n: 'めくらまし', who: 'pico', lv: 35, mp: 11, kind: 'dim', s: '敵の 目を くらます', d: '敵の ためた力を 消して、ときどき 1ターン 動けなくする（敵全体）' },
-    read: { n: 'さきよみ', who: 'pico', lv: 20, mp: 7, kind: 'read', s: 'つぎの攻撃を かわす', d: '敵の 手を 先に 読む。この ターン、受ける ダメージが 大きく へる（ふたり）' },
+    tag: { n: 'タグづけ', who: 'pico', lv: 30, mp: 8, kind: 'tag', s: 'その敵に 威力1.35倍', d: '3ターンのあいだ、その敵への 威力が 1.35倍（1体）' },
+    dim: { n: 'めくらまし', who: 'pico', lv: 35, mp: 11, kind: 'dim', s: '敵ぜんぶを 止めるかも', d: '敵の ためた力を 消して、ときどき 1ターン 動けなくする（敵全体）' },
+    read: { n: 'さきよみ', who: 'pico', lv: 20, mp: 7, kind: 'read', s: 'ダメージを 1/3に', d: '敵の 手を 先に 読む。この ターン、受ける ダメージが 大きく へる（ふたり）' },
   };
   G.skillsOf = (s, who) => Object.keys(G.SKILLS).filter(k => G.SKILLS[k].who === who && s.lv >= G.SKILLS[k].lv);
   // the lines a machine runs. op: hit / all (p power), charge, shell, mend (p of max), sleep, idle, loop (goes back to the top and runs it at once)
@@ -121,7 +121,7 @@
   Object.assign(G.FOES, {
     mack: { n: 'イーロン・マック', hp: 4300, atk: 900, def: 32, xp: 4200, g: 3000, boss: 8, d: '止まらない。止まれない。……いつから、こうして しゃべって いるのだろう。', prog: [L('前へ！', 'hit', 0.8), L('もっと 前へ！', 'hit', 0.84), L('演説', 'all', 0.5), L('はやく！', 'all', 0.52), L('もっと はやく！', 'hit', 0.88), L('くりかえし 再生', 'replay')] },
     kinton: { n: 'レフリー・キントン', hp: 6000, atk: 2200, def: 36, xp: 6000, g: 0, boss: 9, vows: 7, every: 4, d: '「なかったことに しよう。……ぜんぶ、はじめから」', prog: [L('わすれなさい', 'all', 0.56), L('けしゴム', 'hit', 1.0), L('ページを やぶる', 'tear'), L('まきもどす', 'rewind')] },
-    almond: { n: 'ダリオ・アーモンド', hp: 5200, atk: 2200, def: 40, xp: 9000, g: 5000, boss: 10, rules: 6, d: '「あなたを 守るための ルールです。……ぜんぶ、守って くれますね？」', prog: [L('ルールを 足す', 'rule'), L('ちゅうい', 'hit', 0.8), L('見まもる', 'all', 0.46), L('とめる', 'hit', 0.86)] },
+    almond: { n: 'ダリオ・アーモンド', hp: 5200, atk: 2200, def: 40, xp: 9000, g: 5000, boss: 10, rules: 6, d: '「あなたを 守るための ルールです。……ぜんぶ、守って くれますね？」', prog: [L('ルールで 守る', 'rule'), L('ちゅうい', 'hit', 0.8), L('見まもる', 'all', 0.46), L('とめる', 'hit', 0.86)] },
   });
   G.PEOPLE = { pico: 'ピコ', mio: 'ミオ', mom: '母さん', voice: '？？？', vend: '自動販売機', gate: '見はりの さく', fpico: 'ピコ', fmio: 'ミオ', fmom: '母さん', omnia: 'オムニア', kinton: 'レフリー・キントン', mack: 'イーロン・マック', son: '孫 正油', burger: 'マーク・ザッカーバーガー', fry: 'ジェンスン・フライ', purin: 'セルゲイ・プリン', sherbet: 'ノーム・シャーベット', saltman: 'サム・ソルトマン', almond: 'ダリオ・アーモンド', ada: 'エイダ', babbage: 'バベッジ', ned: 'ネッド', rosie: 'ロージー', piewife: 'パイ屋のマーサ', bobby: '巡査', gent: '紳士', dame: 'グレイ夫人', tom: 'えんとつそうじのトム', grinder: 'オルガン弾き', clerk: 'グレイ氏', maid: 'メイド', hero0: '主人公', hero1: '主人公',
     walt: 'ウォルト', frank: 'フランク', jo: 'ジョー', carol: 'キャロル', tony: 'トニー', moe: 'モー', champ: '世界チャンピオン', bell: 'ポケベル', stand: 'フライ屋の スピーカー', lotta: 'ロッタ', gus: '郵便屋の ガス', penny: 'ペニーさん', dale: 'デール', robin: 'ロビン', nadia: 'ナディア', ben: 'ベン', mei: 'メイ', rosa: 'ローザ', lily: 'リリー', n17: '17番', theo: 'テオ', june: 'ジューン', milo: 'マイロ', dana: 'ダナ', mom14: '14歳の 母さん', kinton12: 'キントン', mack0: 'イーロン・マック', young: '若い 声',

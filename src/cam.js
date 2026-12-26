@@ -11,9 +11,11 @@
   // would the straight way from here to there (p) lead through one of these?
   C.through = (figs, p, r) => { const a = C.p, dx = p[0] - a.x, dy = p[1] - a.y, dz = p[2] - a.z, L = dx * dx + dy * dy + dz * dz || 1e-6; return figs.some(f => { const q = f.root.position, y = q.y + (f.hover || f.height * 0.75), t = G.clamp(((q.x - a.x) * dx + (y - a.y) * dy + (q.z - a.z) * dz) / L, 0, 1); return Math.hypot(a.x + dx * t - q.x, a.y + dy * t - y, a.z + dz * t - q.z) < (r || 1); }); };
   C.shake = k => { C.shakeK = Math.max(C.shakeK, k); };
+  // (from the last picture of a scene back to the walk one flies, but not through a house, and not across half a town: then it is a cut, to where the camera would have come to rest)
+  const blocked = (st, a, t) => { const dx = t.x - a.x, dy = t.y - a.y, dz = t.z - a.z, L = Math.hypot(dx, dy, dz); return L > 12 || L > 1.2 && C.clear(st, a.x, a.y, a.z, dx / L, dy / L, dz / L, L) < L - 0.3; };
   const tp = V(), tl = V(), set = (v, a) => (Array.isArray(a) ? v.set(...a) : v.copy(a));
   C.update = function (dt) {
-    if (!mode) return; const m = mode(dt); C.of = m.of || null; set(tp, m.p); set(tl, m.l); const f = m.fov || 50, k = m.k || 0, j = m.j || 0;
+    if (!mode) return; let m = mode(dt); if (!b && mode.st && blocked(mode.st, from.p, set(tp, m.p))) { b = 1; for (let i = 0; i < 90; i++) m = mode(0.04); } C.of = m.of || null; set(tp, m.p); set(tl, m.l); const f = m.fov || 50, k = m.k || 0, j = m.j || 0;
     if (b < 1) { b = Math.min(1, b + dt / dur); const e = ease(b); C.p.lerpVectors(from.p, tp, e); C.l.lerpVectors(from.l, tl, e); C.fov = G.lerp(from.fov, f, e); C.k = G.lerp(from.k, k, e); C.j = G.lerp(from.j, j, e); } else { C.p.copy(tp); C.l.copy(tl); C.fov = f; C.k = k; C.j = j; }
     const cam = R.camera; cam.position.copy(C.p); if (C.shakeK > 0.001) { const s = C.shakeK, t = G.time; cam.position.x += Math.sin(t * 61) * 0.1 * s; cam.position.y += Math.sin(t * 73 + 1) * 0.09 * s; C.shakeK *= Math.exp(-7 * dt); } cam.lookAt(C.l); cam.fov = C.fov; cam.aspect = R.w / R.h; if (Math.abs(C.k) + Math.abs(C.j) > 0.0005) cam.setViewOffset(R.w, R.h, C.j * R.w, C.k * R.h, R.w, R.h); else cam.clearViewOffset(); cam.updateProjectionMatrix();
   };
@@ -44,7 +46,7 @@
   // how far to the first wall, level, to one side
   const gap = (st, x, z, dx, dz, max) => { let g = max; for (const w of st.boxes) { if (w.h < 2.2) continue; let a = 0, e = g; for (const [o, d, lo, hi] of [[x, dx, w.x0, w.x1], [z, dz, w.z0, w.z1]]) { if (Math.abs(d) < 1e-6) { if (o < lo || o > hi) e = -1; continue; } const p = (lo - o) / d, q = (hi - o) / d; a = Math.max(a, Math.min(p, q)); e = Math.min(e, Math.max(p, q)); } if (a <= e) g = Math.min(g, a); } return g; };
   // behind the walker (and a quarter of a second ahead of them: it comes nearer before a corner is in the way)
-  C.follow = (w, st) => dt => {
+  C.follow = (w, st) => Object.assign(dt => {
     const tall = C.tall(), I = G.Input, max = tall ? 5.6 : 6.6; C.yaw = G.angle(C.yaw - I.dx * 0.0062); C.pitch = G.clamp(C.pitch + I.dy * 0.0042, -0.12, 0.85); if (I.dx || I.dy) C.hold = 1.6; I.dx = I.dy = 0; if (I.keys.has('ql')) { C.yaw += dt * 2; C.hold = 1.2; } if (I.keys.has('qr')) { C.yaw -= dt * 2; C.hold = 1.2; }
     C.hold = Math.max(0, C.hold - dt); const auto = C.hold <= 0 && G.cfg.turn, ty = w.y + 1.42, ray = (x, z, a, q, m) => C.clear(st, x, ty, z, -Math.sin(a) * Math.cos(q), Math.sin(q), -Math.cos(a) * Math.cos(q), m), back = (a, q, m) => ray(w.x, w.z, a, q, m), gx = Math.sin(w.head) * w.v, gz = Math.cos(w.head) * w.v, flat = Math.min(back(C.yaw + C.slant, C.pitch, max), ray(w.x + gx * 0.34, w.z + gz * 0.34, C.yaw + C.slant, C.pitch, max)) * Math.cos(C.pitch);
     // With a wall at its back for longer than a moment the camera comes round to where there is room, and as long as there is none it looks from higher up: it does not come up to the hair
@@ -57,7 +59,7 @@
     { const x = Math.cos(C.yaw), z = -Math.sin(C.yaw), m = 1.5, q = Math.max(1.5, C.d), X = w.x - Math.sin(C.yaw) * q, Z = w.z - Math.cos(C.yaw) * q, a = Math.min(gap(st, w.x, w.z, x, z, m * 2), gap(st, X, Z, x, z, m * 2)), b = Math.min(gap(st, w.x, w.z, -x, -z, m * 2), gap(st, X, Z, -x, -z, m * 2)), s = a + b < m * 2 ? (a - b) / 2 : b < m ? m - b : a < m ? a - m : 0; C.slant = G.damp(C.slant, -Math.atan2(s, q + 1), 3, dt); }
     const yaw = C.yaw + C.slant, pit = C.pitch + C.up, cp = Math.cos(pit), sp = Math.sin(pit), dx = -Math.sin(yaw) * cp, dz = -Math.cos(yaw) * cp, lim = G.lerp(max, 2.7, Math.min(1, C.up / 0.5)), free = Math.min(back(yaw, pit, lim), ray(w.x + gx * 0.24, w.z + gz * 0.24, yaw, pit, lim)); C.d = Math.max(C.d - 24 * dt, G.damp(C.d, free, free < C.d ? 16 : 2.6, dt)); const d = C.d, near = G.clamp((3.4 - d) / 2.4, 0, 1), p = [w.x + dx * d, Math.max(w.y + 0.25, ty + sp * d + near * 0.35), w.z + dz * d]; if (!G.FAST) C.open(st, p, w, dt);
     const fore = 1.2 * (1 - near * Math.min(1, C.up)), low = near * Math.min(1, C.up) * 0.5; return { p, l: [w.x - dx * fore, ty - sp * 0.4 + near * 0.2 - low, w.z - dz * fore], fov: (tall ? 60 : 46) + near * 6, k: tall ? -0.035 : 0 };
-  };
+  }, { st });
   C.behind = (ry, pitch) => { C.yaw = ry; C.pitch = pitch === undefined ? 0.2 : pitch; C.up = C.turn = C.spin = C.slant = C.tight = 0; C.d = 4; C.hold = 0; };
   // one who speaks, seen past the one spoken to. a, b: figures (or machines); o: { d distance, side, h, wide }
   C.on = function (st, a, b2, o) {

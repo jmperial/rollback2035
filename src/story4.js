@@ -4,8 +4,8 @@
 (function (G) {
   'use strict';
   const UI = G.UI, R = G.Gfx, C = G.Cam, W = G.Walk, B = G.Battle, F = G.Figs, P = G.Props, M = G.Main, Y = G.Story, N = G.Note, K = G.Small4, K1 = G.Small, Q = G.Bench, D = Y.D, E = G.EASE, PI = Math.PI, $ = UI.$, el = UI.el, esc = UI.esc, S = () => G.state, T3 = THREE, H = Math.hypot;
-  const { scene, cut, creep, near, guest, set2, sfx, play, wait, fl, set, learn, saw, chat, placePico, back, goal, fight, foe, lantern, trunk, met, ride, spinUp, gloom, toLantern, chapter, ask, lit, word, stop, who, dimmer, post, talkIn, lines } = Y.kit;
-  const own = (id, n) => { G.addItem(S(), id, n || 1); sfx('coin'); UI.toast((G.GEAR[id] || G.ITEMS[id]).n + ' を手に入れた', 'gold'); }, INK = '#1b1424', PAPER = '#fffaf0', SKY = '#1f7fd0', PEN = '"Yusei Magic", "Zen Maru Gothic", sans-serif';
+  const { scene, cut, creep, near, guest, set2, sfx, play, wait, fl, set, learn, saw, chat, placePico, back, goal, fight, foe, lantern, trunk, met, ride, spinUp, gloom, toLantern, chapter, behind, ask, lit, word, stop, who, dimmer, post, talkIn, lines } = Y.kit;
+  const own = (id, n) => { G.addItem(S(), id, n || 1); sfx('coin'); UI.toast((G.GEAR[id] || G.ITEMS[id]).n + ' を手に入れた', 'gold'); if (G.GEAR[id]) UI.toast('メニューの「そうび」で、つけられる'); }, INK = '#1b1424', PAPER = '#fffaf0', SKY = '#1f7fd0', PEN = '"Yusei Magic", "Zen Maru Gothic", sans-serif';
   Object.assign(G.PEOPLE, { finder: '車庫の 検索まど', lost: '起きている 人' });
 
   // ================================================================ who knows the hero: everybody the player has met, in the order of meeting. [who, as it stands on the string, how one knows, what they write]
@@ -77,7 +77,7 @@
       await spinUp(st);
     }, { stay: true, cam: false }); S().gone = {};
     if (again) { await M.go('menlo', null, { col: [1, 0.98, 0.92] }); await Y.arrive(); return; }
-    G.Dread.set(0.2); F.load(Y.cast('menlo', S())).catch(() => { }); await Y.tunnel(2045, 1998, Y.past4); const card = chapter('第4章', 'メンロパーク　1998', 'だれも、あなたを 知りません。', '#3d8fd0'); await UI.wait(120); await M.go('menlo', null, { col: [1, 1, 0.97], keep: true, out: 0 }); await card; await Y.menArrive();
+    G.Dread.set(0.2); F.load(Y.cast('menlo', S())).catch(() => { }); await Y.tunnel(2045, 1998, Y.past4); const card = chapter('第4章', 'メンロパーク　1998', 'だれも、あなたを 知りません。', '#3d8fd0'); await UI.wait(420); await M.go('menlo', null, { col: [1, 1, 0.97], keep: true, out: 0 }); await card; await Y.menArrive();
   };
   Y.past4 = async ({ roll }) => {
     await UI.say([['kinton', '聞こえるか。……こんどは、「さがす」の 歴史だ。']]);
@@ -115,7 +115,7 @@
     trunk(st, 'p1', -8.0, 9.5, PI / 2, [['burrito', 1], ['gold', 420]]); trunk(st, 'p2', 8.2, 17.5, -PI / 2, [['lemon', 2]]); trunk(st, 'p3', -9.4, -17.0, PI / 2 + 0.3, [['burrito', 1], ['lemon', 1], ['salts', 1]]);
   };
   const turnBack = (text, at) => scene({}, async () => { D.on = false; cut(near(W.pico, 0.4)); await UI.say([['pico', text]]); UI.hush(); C.use(C.follow(W, M.st), 400); await W.go('hero', at[0], at[1], 3); });
-  const enterLib = async () => { const st = M.st; W.on = false; W.turn('hero', PI / 2); if (st.lib) G.tween(900, k => st.lib(k), E.io); sfx('door'); await wait(600); await M.go('cards'); await Y.arrive(false); if (!fl('link4')) await Y.libScene(); else if (fl('cut4') && !fl('map4')) await Y.mapScene(); };
+  const enterLib = async () => { const st = M.st; W.on = false; W.turn('hero', PI / 2); if (st.lib) G.tween(900, k => st.lib(k), E.io); sfx('door'); await wait(600); await M.go('cards', null, { keep: true }); await Y.arrive(false); await behind(() => (!fl('link4') ? Y.libScene() : fl('cut4') && !fl('map4') ? Y.mapScene() : null)); };
   // a talk with somebody who does not see the hero: they turn to the clock, and answer the clock
   const past = (p, L, o) => scene(Object.assign({ [p.id]: p.fig }, (o || {}).with), async () => { p.busy = true; const was = p.anim; UI.restInput(); await W.turn('hero', p.fig); placePico(p.fig); await wait(80); p.fig.look = null; W.turn(p, W.pico); await UI.say(L); if (o && o.then) await o.then(); p.fig.set(was); p.fig.mood(); p.fig.look = null; p.busy = false; }, { main: p.id, to: { [p.id]: { at: 'pico', side: p.side || 0.45, d: 2.4 }, hero: { at: p.id, side: -0.4 }, pico: { at: p.id, side: -0.5 } } });
   const talk = {
@@ -163,7 +163,7 @@
   // ================================================================ the library: no numbers, and somebody who looks up
   Y.fill_cards = function (st, s) {
     const done = fl('purin'), L = W.addPerson(st, 'lotta', st.lotta ? st.lotta[0] : 0, st.lotta ? st.lotta[1] : -1.5, st.lotta ? st.lotta[2] : 0, { side: 0.4, talk: p => (!fl('link4') ? Y.libScene() : fl('cut4') && !fl('map4') ? Y.mapScene() : chat(p, done ? [['lotta', '貸出カードは、ぜんぶ 箱に しまったわ。……だれが、なにを 読んだか。'], ['lotta', '知って いるのは、わたしだけ。……だれにも、言わないの。']] : fl('map4') ? [['lotta', '車庫へは、「さがしもの」を まちがえなければ、入れるわ。'], ['lotta', 'あの子に 会えたら、言って あげて。……閉館時間は、とっくに すぎて いますよ、って。']] : [['lotta', '表は、まぶしいわね。……つかれたら、いつでも もどって らっしゃい。']])) });
-    st.things.push({ x: 0, z: 4.4, r: 1.3, id: 'out', label: '外へ 出る', fn: async () => { W.on = false; if (st.door) G.tween(700, k => st.door(k), E.io); sfx('door'); await M.go('menlo', [8.0, -3, -PI / 2]); if (fl('link4') && !fl('cut4')) { await Y.listScene(); return; } await Y.arrive(); } }); void L; void s;
+    st.things.push({ x: 0, z: 4.4, r: 1.3, id: 'out', label: '外へ 出る', fn: async () => { W.on = false; if (st.door) G.tween(700, k => st.door(k), E.io); sfx('door'); await M.go('menlo', [8.0, -3, -PI / 2], { keep: true }); if (fl('link4') && !fl('cut4')) { await Y.listScene(); return; } await Y.arrive(); await behind(); } }); void L; void s;
   };
   Y.libScene = async function () {
     if (fl('link4')) return; const st = M.st, t = C.tall(), s = S(), p = who('lotta'), A = (s.lit || {}).rk4 || {}; W.on = false; let fr = null;
@@ -367,9 +367,9 @@
       // the president, talking to the wrong side
       const gh = P.ghost(st, 'mack', 0.6, 15.5, 0, 5.2); gh.f.mood('happy'); play('mack'); sfx('glitch'); W.turn('hero', PI); W.turn('pico', PI); W.pico.mood('surprise'); cut(() => ({ p: [0.9, 1.0, 35.6], l: [0.3, t ? 4.6 : 3.7, 15.5], fov: t ? 60 : 46, k: t ? 0.04 : 0 })); await gh.show(1, 800); gh.f.look = [0.9, 0]; await UI.say([['mack', 'すばらしい！！　＠くん！！　……ん？　どこだ？'], ['pico', '……むこうを 向いてる。'], () => { gh.f.look = [-0.9, 0]; }, ['mack', 'いや、いるのは 知ってる！　0件の 人間なんて、はじめて 見たよ！　……見えないが！'], () => { gh.f.look = null; gh.f.set('point').mood('smile'); }, ['mack', 'つぎは 2017年、マウンテンビュー！　さびしくは ないぞ！'], () => { gh.f.set('talk').mood('normal'); gh.f.blink = 9; }, ['mack', '……こんどは、ぜんいんが きみを 見る！']]); await gh.show(0, 600); sfx('glitch'); play('tokyo');
     }, { stay: true });
-    M.ownCount = false; $('game').classList.remove('count'); G.Dread.set(0); set('ch4'); s.awake = LAST4; s.drain = 0; W.put(0.2, 31.4, PI); M.save(); await UI.film(['第4章　おわり', '起きている人\n311人', 'さがしても、出てこない。\nでも、ここに いる。'], { hold: 3400 }); await clear4(); await M.go('tokyo', [0.2, 31.4, PI], { keep: true }); await UI.fade(0, 700); back(0); Y.goals(); Y.music(M.st);
+    M.ownCount = false; $('game').classList.remove('count'); G.Dread.set(0); set('ch4'); s.awake = LAST4; s.drain = 0; W.put(0.2, 31.4, PI); M.save(); await Y.last(['第4章　おわり', '起きている人\n311人', 'さがしても、出てこない。\nでも、ここに いる。']); await clear4(); await UI.fade(0, 700); back(0); Y.goals(); Y.music(M.st);
   };
-  const clear4 = () => { const s = S(), m = G.Mind.of(s), n = m.hit + m.miss, l = s.lit || {}, row = (a, b, c) => `<p class="rs"><span>${a}</span><b>${b}</b>${c ? `<small>${c}</small>` : ''}</p>`; return UI.panel(`<h2>第4章　クリア</h2><div class="res">${row('わかった しくみ', `${N.count(s)} / ${N.ALL}`, '「ノート」で、いつでも 読める')}${row('とどいた 手紙', `${Y.ties(s).length}通`, '会った 人の 数だけ')}${l.map4 ? row('言葉の たしざん', `${l.map4[0]}回`) : ''}${n ? row('つぎの手を、当てられた', `${Math.round(m.hit / n * 100)}%`, `${n}回のうち ${m.hit}回`) : ''}</div><p class="kv"><span>遊んだ時間 <b>${G.Menu.hm(s.play)}</b></span><span>レベル <b>${s.lv}</b></span><span>こわさず止めた数 <b>${s.stops}</b></span></p>${Y.next4()}`, { close: 'つづける' }); };
+  const clear4 = () => { const s = S(), m = G.Mind.of(s), n = m.hit + m.miss, l = s.lit || {}, row = (a, b, c) => `<p class="rs"><span>${a}</span><b>${b}</b>${c ? `<small>${c}</small>` : ''}</p>`; return UI.panel(`<h2>第4章　クリア</h2>${Y.next4()}<div class="res">${row('わかった しくみ', `${N.count(s)} / ${N.ALL}`, '「ノート」で、いつでも 読める')}${row('とどいた 手紙', `${Y.ties(s).length}通`, '会った 人の 数だけ')}${l.map4 ? row('言葉の たしざん', `${l.map4[0]}回`) : ''}${n ? row('つぎの手を、当てられた', `${Math.round(m.hit / n * 100)}%`, `${n}回のうち ${m.hit}回`) : ''}</div><p class="kv"><span>遊んだ時間 <b>${G.Menu.hm(s.play)}</b></span><span>レベル <b>${s.lv}</b></span><span>こわさず止めた数 <b>${s.stops}</b></span></p>`, { close: 'つづける' }); };
   Y.next4 = () => '<div class="lines"><p><b>つぎは、2017年へ。</b><br>タイムマシンに のると、第5章が はじまる。</p></div>';
   // afterwards
   Y.fillHome[4] = st => Y.fillLost(st); (Y.TOKYO = Y.TOKYO || {})[4] = ['sleepa', 'sleepb'].filter(id => G.Cast[id]);
