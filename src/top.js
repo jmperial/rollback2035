@@ -233,7 +233,7 @@
 
     // ---- the first capsule, and Mack's sled
     const cap = capsule(M); cap.g.position.set(0, KY, KZ); sc.add(cap.g); const car = st.racer = racer(M); car.position.set(6.6, 0, -2.4); car.rotation.y = Math.atan2(-6.6, 2.4); sc.add(car);
-    { const q = new T.Vector3(0, 0.04, -0.055).applyEuler(new T.Euler(cap.tilt, 0, 0)).add(cap.sh.position); st.bedOne = [0, KY + q.y, KZ + q.z, 0, cap.tilt]; }
+    { const q = new T.Vector3(0, 0.04, -0.055).applyEuler(new T.Euler(cap.tilt, 0, 0)).add(cap.sh.position); st.bedOne = [0, KY + q.y, KZ + q.z, 0, cap.tilt]; st.foot = [0.03, KY + 0.44, KZ + 0.4]; }   // (foot: up here a child reaches what hangs round the sleeper's neck)
     const meshes = B.done(sc, ['cy', 'win', 'amber', 'far']); if (meshes.far) for (const m of meshes.far) m.receiveShadow = false;
     const glowP = R.pools([[0, -6.4, 4.4, WHITE, 0.26], [0, KZ, 3.0, WHITE, 0.3], [0, -1.5, 8.5, WHITE, 0.10]], 0.014), warmP = R.pools([[0.5, KZ + 1.1, 0.9, AMBER, 0.34]], KY + 0.012); sc.add(glowP, warmP);
     const ringL = st.lamp(0, 4.4, -7.0, CY, 12, 19, 0, 0), bedL = st.lamp(0.35, 2.3, KZ + 0.75, '#ffb060', 2.0, 4.2, 0, 0), liftL = st.lamp(0, 1.7, 10.9, '#c8f2ff', 6, 9, 0, 0);

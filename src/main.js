@@ -43,7 +43,7 @@
     o = o || {}; M.busy = true; W.on = false; UI.act(null); const S = G.state; if (M.st) await UI.fade(1, o.out === undefined ? 420 : o.out, o.col || [0.05, 0.04, 0.09]); else { R.fade.k = 1; R.fade.c = o.col || [0.05, 0.04, 0.09]; }
     const need = (o.cast || G.Story.cast(id, S)).concat(o.solo ? [] : ['hero' + S.look, 'pico']); let wait = null; if (!M.first) { M.first = true; } else wait = setTimeout(() => cover.classList.remove('off'), 900);
     await M.again(() => M.load(need, !cover.classList.contains('off') || !!wait));
-    M.hold = true; const old = M.st; if (old) leave(old); F.rest(need.map(i => (G.Cast[i] && G.Cast[i].model) || i)); const st = G.Stages[id](S); M.st = st; st.fx = new G.Fx(st); R.setScene(st.scene); R.applyLook(st.look); UI.goal(null); if (!o.solo) { W.party(S); if (!o.noFill) G.Story.fill(st, S); W.enter(st, at || (st.spawn && st.spawn.start) || [0, 0, 0]); }
+    M.hold = true; const old = M.st; if (old) leave(old); W.slow = 1; $('game').classList.remove('last7'); F.rest(need.map(i => (G.Cast[i] && G.Cast[i].model) || i)); const st = G.Stages[id](S); M.st = st; st.fx = new G.Fx(st); R.setScene(st.scene); R.applyLook(st.look); UI.goal(null); if (!o.solo) { W.party(S); if (!o.noFill) G.Story.fill(st, S); W.enter(st, at || (st.spawn && st.spawn.start) || [0, 0, 0]); }
     // everything is made ready behind the curtain: the shade of the buildings, shaders, pictures
     R.bake(st.scene, st.bounds); try { await Promise.race([R.compile(st.scene), new Promise(r => setTimeout(r, 6000))]); } catch (e) { /* ignore */ }
     for (let i = 0; i < 2; i++) { G.tickClock(0.02); if (!o.solo) W.update(0.02); st.update(0.02, o.solo ? zero : W.hero.root.position); C.update(0.02); R.render(0.02); } clearTimeout(wait); M.hold = false; if (!o.solo) S.stage = id; perf.n = perf.sum = 0; perf.cool = Math.max(perf.cool, 1); M.busy = false; if (!cover.classList.contains('off')) { M.progress(1); await UI.wait(120); cover.classList.add('off'); }
@@ -101,7 +101,7 @@
   M.resume = async function (S) { G.state = S; for (const k of ['hp', 'mp']) S[k] = Object.assign({ hero: 1, pico: 1 }, S[k]); G.Story.mend(S); M.live = true; await G.Story.resume(S); };
 
   // ---------------------------------------------------------------- buttons while walking
-  G.onButton = async k => { if (!W.on || M.busy || B.on) return; if ((k === 'a' || k === 'tap') && UI.soon()) return; if ((k === 'a' || k === 'tap') && W.act) { const f = W.act.fn; sfx('ok'); f(); } else if (k === 'b') { W.on = false; UI.restInput(); const r = await G.Menu.open(); if (r === 'title') { if (M.toTitle) M.toTitle(); return; } W.on = true; } };
+  G.onButton = async k => { if (!W.on || M.busy || B.on) return; if ((k === 'a' || k === 'tap') && UI.soon()) return; if ((k === 'a' || k === 'tap') && W.act) { const f = W.act.fn; sfx('ok'); f(); } else if (k === 'b') { W.on = false; UI.restInput(); const r = await G.Menu.open(); if (r === 'title') { M.left = M.st; if (M.toTitle) M.toTitle(); return; } W.on = true; } };
 
   // ---------------------------------------------------------------- start
   M.boot = async function (data) {

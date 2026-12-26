@@ -55,6 +55,7 @@
     down: () => ({ y: 0.2, root: [-1.5, 0, 0], head: [0.1, 0.35, 0], armL: [0.1, 0, 0.9], armR: [0.1, 0, -0.7], legL: [-0.1, 0, 0.14], legR: [-0.3, 0, -0.1], shinR: [0.5, 0, 0], z: 0.75 }),
     cheer: t => { const b = Math.abs(s1(t * 5.4)); return { y: b * 0.1, chest: [-0.06, 0.12, 0.05], head: [-0.12, -0.1, -0.05], armL: [-2.75 - b * 0.15, 0, 0.5], foreL: [-0.12, 0, 0], armR: [-0.75 - b * 0.35, 0, -0.5], foreR: [-1.9 + b * 0.3, 0, 0], legL: [-0.1 * b, 0, 0.1], legR: [-0.16 * b, 0, -0.1] }; },
     point: t => ({ chest: [0.02, -0.15, 0], head: [-0.03, 0.1, 0], armR: [-1.5, 0, -0.1], foreR: [-0.06, 0, 0], armL: [0.08, 0, 0.1], foreL: [-0.25, 0, 0] }),
+    press: t => ({ chest: [0.0, 0.05, 0], head: [-0.16, 0, 0], armR: [-1.95, 0, 0.22], foreR: [-0.05, 0, 0], armL: [0.08, 0, 0.12], foreL: [-0.3, 0, 0] }),       // (something that hangs higher than one's shoulder)
     think: t => ({ chest: [0.05, 0.05, 0], head: [0.12, 0.12, 0.05], armR: [-0.95, 0, 0.38], foreR: [-1.95, 0, 0], armL: [-0.35, 0, -0.32], foreL: [-1.35, 0.3, 0] }),
     crossed: t => ({ chest: [-0.02 + s1(t * 1.7) * 0.012, 0, 0], head: [0.06, s1(t * 0.5) * 0.08, 0], armR: [-0.5, 0.5, 0.12], foreR: [-1.55, 0, 0.95], armL: [-0.62, -0.5, -0.12], foreL: [-1.5, 0, -0.95] }),
     hold: t => { const b = s1(t * 1.7); return { chest: [b * 0.012, 0, 0], head: [0.02, s1(t * 0.6) * 0.07, 0], armL: [-0.72, 0, 0.02], foreL: [-1.15, 0, 0], armR: [-0.72, 0, -0.02], foreR: [-1.15, 0, 0] }; },      // (carrying something before the body)
